@@ -1,0 +1,30 @@
+#!/bin/sh
+# 提交前拦截：必须已通过「单元测试」和「质量检查」，且代码自检查后没再变动。
+# 通过标记由 tester / quality-engineer 两个 agent 写入 .git/checks/，
+# 标记内容是一行「代码指纹」= 当前提交 + 所有改动（含暂存）的哈希。
+
+fingerprint() {
+  echo "$(git rev-parse HEAD)-$(git diff --binary HEAD | git hash-object --stdin)"
+}
+
+current="$(fingerprint)"
+
+for m in ".git/checks/unit-test-passed" ".git/checks/quality-passed"; do
+  if [ ! -f "$m" ]; then
+    echo ""
+    echo "❌ 提交被拦截：缺少通过标记 $m"
+    echo "   请先调用 gitcommit-agent（说「提交」即可）跑一遍单元测试和质量检查。"
+    exit 1
+  fi
+  stored="$(cat "$m")"
+  if [ "$stored" != "$current" ]; then
+    echo ""
+    echo "❌ 提交被拦截：代码在检查之后又变动了，标记 $m 已过期"
+    echo "   请重新调用 gitcommit-agent 检查后再提交。"
+    exit 1
+  fi
+done
+
+echo ""
+echo "✅ 单元测试与质量检查均已通过，允许提交。"
+exit 0

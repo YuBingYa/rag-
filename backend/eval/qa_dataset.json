@@ -1,0 +1,22 @@
+[
+  {
+    "question": "栈遵循什么原则？",
+    "ground_truth": "栈遵循后进先出（LIFO）原则。"
+  },
+  {
+    "question": "队列遵循什么原则？",
+    "ground_truth": "队列遵循先进先出（FIFO）原则。"
+  },
+  {
+    "question": "栈的基本操作有哪些？",
+    "ground_truth": "栈的基本操作包括 push（入栈）、pop（出栈）、peek（读取栈顶但不删除）、isEmpty（判断栈是否为空）。"
+  },
+  {
+    "question": "判断一个序列是否是合法的出栈序列属于哪类问题？",
+    "ground_truth": "判断合法出栈序列属于栈的常见考点。"
+  },
+  {
+    "question": "括号匹配问题可以用什么数据结构解决？",
+    "ground_truth": "括号匹配问题可以使用栈来解决。"
+  }
+]

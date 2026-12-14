@@ -1,0 +1,38 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# ===== 环境与密钥（严禁提交真实 Key）=====
+.env
+*.env.local
+!*.env.example
+
+# ===== 运行时数据（数据库 / 向量库 / 上传文件，均本地生成）=====
+*.db
+*.sqlite3
+backend/rag.db
+chroma_db/
+backend/chroma_db/
+uploads/
+backend/uploads/
+
+# ===== 评测产物 =====
+backend/eval/ragas_report.json
+backend/eval/ragas_report.md
+
+# ===== Node / 前端 =====
+node_modules/
+frontend/dist/
+
+# ===== Claude Code 本地配置（含本机权限，不提交）=====
+.claude/settings.local.json
+
+# ===== IDE / 系统 =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

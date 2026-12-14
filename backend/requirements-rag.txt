@@ -1,0 +1,9 @@
+# ===== M2 起需要的依赖（体积较大，单独安装）=====
+# 本地向量化 + 重排（BGE）
+sentence-transformers>=3.0
+langchain-huggingface>=0.1,<2.0
+
+# 文档解析
+pypdf>=5.0
+docx2txt>=0.8
+markdown>=3.6
