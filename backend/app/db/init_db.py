@@ -11,6 +11,7 @@ _MIGRATIONS = {
     "documents": [
         ("course_name", "VARCHAR(100) DEFAULT ''"),
         ("doc_type", "VARCHAR(32) DEFAULT ''"),
+        ("file_path", "VARCHAR(500) DEFAULT ''"),
     ],
     "chunks": [
         ("course_name", "VARCHAR(100) DEFAULT ''"),

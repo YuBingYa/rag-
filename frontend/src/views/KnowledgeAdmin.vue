@@ -159,20 +159,22 @@ async function remove(row) {
 <style scoped>
 .chat-page {
   height: 100vh;
+  background: linear-gradient(180deg, #eef5fe 0%, #fff8f1 100%);
 }
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: linear-gradient(90deg, #f2f8ff 0%, #fff6ec 100%);
+  border-bottom: 1px solid #e6eef8;
 }
 .logo {
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
+  color: #4a6fa5;
 }
 .main {
-  background: #fff;
+  background: transparent;
 }
 .toolbar {
   display: flex;

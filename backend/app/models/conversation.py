@@ -17,6 +17,8 @@ class Conversation(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # 只在「保存消息」时手动更新（见 chat_service），重命名不会把它顶到最前，
+    # 从而保证会话列表按「最后消息时间」倒序而非「最后改动时间」。
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now()
     )

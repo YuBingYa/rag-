@@ -12,14 +12,19 @@ export const llmApi = {
 }
 
 export const documentApi = {
-  upload: (file, courseName = '', docType = '') => {
+  upload: (file, courseName = '', docType = '', onProgress) => {
     const fd = new FormData()
     fd.append('file', file)
     fd.append('course_name', courseName)
     fd.append('doc_type', docType)
-    return http.post('/documents', fd)
+    return http.post('/documents', fd, {
+      onUploadProgress: (e) => {
+        if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100))
+      },
+    })
   },
   list: () => http.get('/documents'),
+  mine: () => http.get('/documents/mine'),
   chunks: (id) => http.get(`/documents/${id}/chunks`),
   remove: (id) => http.delete(`/documents/${id}`),
 }

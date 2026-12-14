@@ -9,26 +9,45 @@
 ## ✨ 功能特性
 
 - 🔐 **注册 / 登录 / 修改密码**：JWT 双令牌鉴权 + bcrypt 密码加盐哈希
-- 👑 **角色权限（RBAC）**：仅管理员可访问知识库管理页；普通用户只能问答
+- 👑 **角色权限（RBAC）**：知识库管理页仅管理员可访问；普通用户可上传自己的资料 + 问答
 - 📁 **知识库管理**：上传 PDF / Word / Markdown / 文本，自动解析、分块、向量化入库，支持分块预览与删除
+- 🔍 **扫描版 PDF 的 OCR 识别**：无文字层的扫描件自动回退 RapidOCR 中文识别，图片也能入库
 - 💬 **RAG 问答**：混合检索（稠密向量 + BM25 关键词 → RRF 融合），回答带 `[1][2]` 引用编号并展示来源片段
 - 📌 **可溯源引用**：每条回答下方展示引用的知识库片段（来源文档 + 页码），点击编号可定位
-- 🧠 **多模型可切换**：DeepSeek / 通义千问 Qwen / 智谱 GLM 一套代码切换，前端聊天框下拉实时选择
-- 💾 **多用户多会话**：会话按用户隔离，历史持久化，重新登录可恢复
+- 🎓 **期末复习模式**：普通问答 / 考点总结 / 背诵简答 / 生成考题，一套提示词切换
+- 🏷️ **课程标签过滤**：文档按课程归类，问答时可限定只检索某门课的片段
+- 🧠 **多模型可切换**：DeepSeek / 通义千问 Qwen / 智谱 GLM 一套代码切换，前端下拉实时选择
+- 💾 **多用户多会话**：会话按用户隔离、按最近消息时间排序，历史持久化，重新登录可恢复
 - ⚡ **企业级性能**：SSE 流式输出、检索缓存、每用户限流、结构化日志、启动预热、异步并行检索
-- 🧪 **自动评测**：内置 RAGAS 评测脚本，量化忠实度 / 相关性 / 上下文精确率与召回率
+- 🧪 **自动评测与单元测试**：内置 RAGAS 评测脚本 + pytest 单元测试（16 个用例）
 
 ## 🖼️ 界面预览
 
-> 上传项目截图到 `docs/images/` 后，在下方引用即可：
+### 怎么加图片
+
+1. 在项目根目录建一个图片文件夹：`docs/images/`（没有就 `mkdir docs/images`）。
+2. 把截图放进去，起个清晰的名字，比如 `chat.png`、`admin.png`、`login.png`。
+3. 在 README 里用**相对路径**引用：
+
+   ```markdown
+   ![问答对话页](docs/images/chat.png)
+   ```
+
+4. 把图片和 README 一起提交推送（`git add docs/images README.md && git commit && git push`），GitHub / Gitee 会自动渲染出来。
+
+> 提示：截图建议 PNG 格式、宽度控制在 1000px 以内（太大网页加载慢）；需要控制显示尺寸时用 HTML 写法：`<img src="docs/images/chat.png" width="600">`。
+
+### 截图位置示例
 
 ```markdown
 ![登录页](docs/images/login.png)
-![知识库管理](docs/images/admin.png)
-![问答对话](docs/images/chat.png)
+
+![问答对话页](docs/images/chat.png)
+
+![知识库管理页](docs/images/admin.png)
 ```
 
-建议截图：登录页、知识库管理页（文档列表 + 分块预览）、问答页（会话侧栏 + 流式回答 + 引用卡片）。
+建议截图：登录页、问答页（会话侧栏 + 复习模式/课程下拉 + 流式回答 + 引用卡片）、知识库管理页（文档列表 + 分块预览）。
 
 ## 🏗️ 系统架构
 
@@ -182,9 +201,15 @@ RATE_LIMIT_PER_MINUTE=30      # 每用户每分钟问答上限
 ### 普通用户：问答
 
 1. 注册账号并登录（或用管理员账号）。
-2. 进入「问答」页，左侧会话列表可新建 / 重命名 / 删除会话。
-3. 输入问题（如「这门课的实验三怎么做？」），Enter 发送。
-4. 回答以流式逐字显示，引用编号 `[1][2]` 可点击定位到下方「参考来源」卡片。
+2. 进入「问答」页，左侧会话列表可新建 / 重命名 / 删除会话，会话按最近消息时间排序。
+3. 顶部可**选择课程**（点「＋ 添加课程」手动新增）和**复习模式**（普通问答 / 考点总结 / 背诵简答 / 生成考题）。
+4. 输入问题（如「这门课的实验三怎么做？」），Enter 发送。
+5. 回答以流式逐字显示，引用编号 `[1][2]` 可点击定位到下方「参考来源」卡片，回答可一键复制。
+
+### 上传自己的复习资料
+
+1. 点击「上传资料」，选文件 + 课程 + 文档类型，上传后自动解析入库（扫描版 PDF 会走 OCR）。
+2. 左侧「我的资料」区按类型分组显示你上传的文件，可单独删除（文档 + 向量 + 源文件一并清除）。
 
 ### 管理员：知识库管理
 
@@ -201,10 +226,12 @@ RATE_LIMIT_PER_MINUTE=30      # 每用户每分钟问答上限
 | GET | `/api/auth/me` | 当前用户信息 | 登录 |
 | POST | `/api/auth/change-password` | 修改密码 | 登录 |
 | GET | `/api/llm/providers` | 可选模型列表 | 登录 |
-| POST | `/api/documents` | 上传文档 | 管理员 |
-| GET | `/api/documents` | 文档列表 | 管理员 |
+| POST | `/api/documents` | 上传文档（支持 course_name / doc_type） | 登录 |
+| GET | `/api/documents` | 全部文档列表 | 管理员 |
+| GET | `/api/documents/mine` | 我上传的文档 | 登录 |
 | GET | `/api/documents/{id}/chunks` | 分块预览 | 管理员 |
-| DELETE | `/api/documents/{id}` | 删除文档 | 管理员 |
+| DELETE | `/api/documents/{id}` | 删除文档（文档+分块+向量+源文件） | 管理员 / 本人 |
+| GET | `/api/courses` | 课程列表 | 登录 |
 | GET | `/api/conversations` | 会话列表 | 登录 |
 | POST | `/api/conversations` | 新建会话 | 登录 |
 | PATCH | `/api/conversations/{id}` | 重命名会话 | 登录 |
@@ -222,6 +249,14 @@ SSE 事件协议（`POST /api/chat`，`Content-Type: text/event-stream`）：
 {"type":"done","conversation_id":1,"message_id":2}
 {"type":"error","message":"..."}
 ```
+
+请求体（`POST /api/chat`）：
+
+```json
+{"question": "栈遵循什么原则？", "conversation_id": 1, "provider": "deepseek", "course_filter": "数据结构", "review_mode": "summary"}
+```
+
+- `course_filter`：课程名，留空不限；`review_mode`：`default` / `summary` / `recite` / `quiz`。
 
 ## 🧪 RAGAS 评测
 
@@ -243,13 +278,14 @@ python eval/ragas_eval.py --provider deepseek --judge glm
 ```
 backend/
   app/
-    core/      配置、安全、llm_provider 模型工厂、cache/ratelimit/logging
-    api/       auth / providers / documents / conversations / chat / stats
+    core/      配置、安全、llm_provider 模型工厂、cache/ratelimit/logging、review_prompts
+    api/       auth / providers / documents / conversations / chat / stats / courses
     db/        engine / session / 建表与种子
     models/    user / document / chunk / conversation / message
     schemas/   Pydantic 校验
-    rag/       loaders / splitter / embeddings / vectorstore / bm25 / rerank
+    rag/       loaders / splitter / embeddings / vectorstore / bm25 / rerank / ocr
     services/  document_service（摄入）/ chat_service（混合检索+流式）
+  tests/       pytest 单元测试
   eval/        RAGAS 评测脚本 + 样例评测集
   requirements.txt / requirements-rag.txt / .env.example
 frontend/
@@ -257,6 +293,8 @@ frontend/
     views/     Login / Register / Chat / Profile / KnowledgeAdmin
     stores/    auth / llm / chat (Pinia)
     api/       axios 封装 + SSE 客户端
+.claude/        agents / skills（提交代理、质量检查、单元测试等）
+.githooks/      pre-commit 提交拦截钩子
 docs/
   deploy-linux.md       Linux 部署文档
   thesis-material.md    论文技术材料
@@ -279,6 +317,8 @@ docs/
 | 回答卡住不流式 | 生产环境检查 Nginx 是否配了 `proxy_buffering off` |
 | 上传大文件报 413 | 调大 Nginx `client_max_body_size` |
 | 切换 Qwen 提问报错 | Qwen 需用文本模型（如 `qwen-plus`），图像模型不可用于问答 |
+| 扫描版 PDF 识别失败 | 扫描件走 OCR，需先装 `requirements-rag.txt`（含 rapidocr + pymupdf）；大文件（几百页）OCR 较慢，属正常 |
+| 首次上传很慢 | 首次会加载 embedding 模型，且扫描件首次会加载 OCR 模型，属正常 |
 
 ## 📄 许可证与声明
 

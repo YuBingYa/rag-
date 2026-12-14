@@ -1,6 +1,7 @@
 """文档摄入：解析 → 分块 → 向量化 → 入库（后台异步执行）。"""
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
@@ -72,8 +73,15 @@ async def ingest_document(doc_id: int, file_path: str, course_name: str = "") ->
             await session.commit()
 
 
+def _remove_file(path: str) -> None:
+    try:
+        Path(path).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 async def delete_document(doc_id: int) -> None:
-    """删除文档：先删向量库分块，再删业务库记录。"""
+    """删除文档：删向量、删分块、删记录、删上传源文件。"""
     async with async_session_factory() as session:
         chunks = (
             await session.execute(select(Chunk).where(Chunk.document_id == doc_id))
@@ -87,8 +95,13 @@ async def delete_document(doc_id: int) -> None:
             await session.delete(c)
 
         doc = await session.get(Document, doc_id)
+        file_path = doc.file_path if doc is not None else ""
         if doc is not None:
             await session.delete(doc)
         await session.commit()
         await bm25.invalidate()
         retrieval_cache.clear()
+
+    # 删除上传的源文件（旧记录 file_path 为空则跳过）
+    if file_path:
+        await asyncio.to_thread(_remove_file, file_path)

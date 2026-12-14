@@ -4,10 +4,11 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_admin, get_current_user
 from app.core.paths import UPLOAD_DIR
-from app.db.session import async_session_factory
+from app.db.session import async_session_factory, get_db
 from app.models.chunk import Chunk
 from app.models.document import Document
 from app.rag.loaders import ALLOWED_EXTS
@@ -24,7 +25,7 @@ async def upload_document(
     file: UploadFile = File(...),
     course_name: str = Form(""),
     doc_type: str = Form(""),
-    admin=Depends(get_current_admin),
+    user=Depends(get_current_user),
 ):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_EXTS:
@@ -42,8 +43,9 @@ async def upload_document(
             title=Path(file.filename or "").stem,
             course_name=(course_name or "").strip(),
             doc_type=(doc_type or "").strip(),
+            file_path=str(dest),
             status="processing",
-            uploaded_by=admin.id,
+            uploaded_by=user.id,
         )
         session.add(doc)
         await session.commit()
@@ -64,6 +66,20 @@ async def list_documents(admin=Depends(get_current_admin)):
         return docs
 
 
+@router.get("/mine", response_model=list[DocumentOut])
+async def list_my_documents(user=Depends(get_current_user)):
+    """当前登录用户上传的文档（供左侧「我的资料」列表使用）。"""
+    async with async_session_factory() as session:
+        docs = (
+            await session.execute(
+                select(Document)
+                .where(Document.uploaded_by == user.id)
+                .order_by(Document.id.desc())
+            )
+        ).scalars().all()
+        return docs
+
+
 @router.get("/{doc_id}/chunks", response_model=list[ChunkOut])
 async def get_chunks(doc_id: int, admin=Depends(get_current_admin)):
     async with async_session_factory() as session:
@@ -78,7 +94,17 @@ async def get_chunks(doc_id: int, admin=Depends(get_current_admin)):
 
 
 @router.delete("/{doc_id}")
-async def remove_document(doc_id: int, admin=Depends(get_current_admin)):
+async def remove_document(
+    doc_id: int,
+    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """删除文档：管理员可删任意，普通用户只能删自己上传的。"""
+    doc = await db.get(Document, doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail="文档不存在")
+    if user.role != "admin" and doc.uploaded_by != user.id:
+        raise HTTPException(status_code=403, detail="只能删除自己上传的文档")
     await delete_document(doc_id)
     return {"message": "删除成功"}
 

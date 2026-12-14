@@ -14,6 +14,7 @@ class Document(Base):
     title: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     course_name: Mapped[str] = mapped_column(String(100), default="", index=True, nullable=False)
     doc_type: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    file_path: Mapped[str] = mapped_column(String(500), default="", nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="processing", nullable=False)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)
